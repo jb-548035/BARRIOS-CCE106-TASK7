@@ -8,12 +8,14 @@ class ProductPage extends StatefulWidget {
   final void Function(Product) onAddToCart;
   final void Function(Product) onToggleFavorite;
   final List<Product> favorites;
+  final Set<String> cartItems;
 
   const ProductPage({
     Key? key,
     required this.onAddToCart,
     required this.onToggleFavorite,
     required this.favorites,
+    this.cartItems = const {},
   }) : super(key: key);
 
   @override
@@ -61,6 +63,7 @@ class _ProductPageState extends State<ProductPage> {
                   (p) => ProductCard(
                     product: p,
                     isFavorite: widget.favorites.any((f) => f.name == p.name),
+                    isInCart: widget.cartItems.contains(p.name),
                     onFavoriteToggle: () => widget.onToggleFavorite(p),
                     onAddToCart: () => widget.onAddToCart(p),
                     onTap: () => showDialog(

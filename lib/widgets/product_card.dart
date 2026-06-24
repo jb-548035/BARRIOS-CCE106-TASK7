@@ -4,6 +4,7 @@ import '../models/product_model.dart';
 class ProductCard extends StatelessWidget {
   final Product product;
   final bool isFavorite;
+  final bool isInCart;
   final VoidCallback onFavoriteToggle;
   final VoidCallback onAddToCart;
   final VoidCallback onTap;
@@ -12,6 +13,7 @@ class ProductCard extends StatelessWidget {
     Key? key,
     required this.product,
     this.isFavorite = false,
+    this.isInCart = false,
     required this.onFavoriteToggle,
     required this.onAddToCart,
     required this.onTap,
@@ -78,8 +80,11 @@ class ProductCard extends StatelessWidget {
                             onPressed: onFavoriteToggle,
                           ),
                           IconButton(
-                            icon: const Icon(Icons.shopping_cart),
-                            onPressed: onAddToCart,
+                            icon: Icon(
+                              isInCart ? Icons.check : Icons.shopping_cart,
+                            ),
+                            onPressed: isInCart ? null : onAddToCart,
+                            tooltip: isInCart ? 'Added' : 'Add to cart',
                           ),
                         ],
                       ),
