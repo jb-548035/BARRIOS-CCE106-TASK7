@@ -14,7 +14,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Bags Shop',
+      title: 'Bags Shop | BARRIOS',
       theme: ThemeData(primarySwatch: Colors.blue),
       home: const HomeNavigator(),
     );
@@ -116,7 +116,7 @@ class _HomeNavigatorState extends State<HomeNavigator> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Bags Shop'),
+        title: const Text('Bags Shop | BARRIOS'),
         iconTheme: const IconThemeData(color: Colors.black),
         titleTextStyle: const TextStyle(color: Colors.black, fontSize: 20),
         backgroundColor: Colors.white,
