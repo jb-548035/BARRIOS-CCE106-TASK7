@@ -30,6 +30,7 @@ class HomeNavigator extends StatefulWidget {
 
 class _HomeNavigatorState extends State<HomeNavigator> {
   int _index = 0;
+  bool _showCheckout = false;
   final Map<String, int> _cart = {};
 
   void incrementCartItem(String name) {
@@ -103,12 +104,12 @@ class _HomeNavigatorState extends State<HomeNavigator> {
         cart: _cart,
         onIncrement: (name) => incrementCartItem(name),
         onDecrement: (name) => decrementCartItem(name),
-        onProceedToCheckout: () => setState(() => _index = 3),
-      ),
-      CheckoutPage(
-        cart: _cart,
+        onProceedToCheckout: () => setState(() => _showCheckout = true),
+        onBackFromCheckout: () => setState(() => _showCheckout = false),
+        showCheckout: _showCheckout,
         onOrderSuccess: () => setState(() {
           _cart.clear();
+          _showCheckout = false;
           _index = 0;
         }),
       ),
@@ -125,7 +126,9 @@ class _HomeNavigatorState extends State<HomeNavigator> {
             : IconButton(
                 icon: const Icon(Icons.arrow_back),
                 onPressed: () {
-                  if (Navigator.canPop(context)) {
+                  if (_showCheckout) {
+                    setState(() => _showCheckout = false);
+                  } else if (Navigator.canPop(context)) {
                     Navigator.pop(context);
                   } else if (_index != 0) {
                     setState(() => _index = 0);
@@ -138,7 +141,14 @@ class _HomeNavigatorState extends State<HomeNavigator> {
         currentIndex: _index,
         selectedItemColor: Colors.black,
         unselectedItemColor: Colors.black,
-        onTap: (i) => setState(() => _index = i),
+        onTap: (i) {
+          setState(() {
+            _index = i;
+            if (i != 2) {
+              _showCheckout = false;
+            }
+          });
+        },
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
           BottomNavigationBarItem(
@@ -149,7 +159,6 @@ class _HomeNavigatorState extends State<HomeNavigator> {
             icon: Icon(Icons.shopping_cart),
             label: 'Cart',
           ),
-          BottomNavigationBarItem(icon: Icon(Icons.payment), label: 'Checkout'),
         ],
       ),
     );
@@ -161,6 +170,9 @@ class CartPage extends StatelessWidget {
   final void Function(String) onIncrement;
   final void Function(String) onDecrement;
   final VoidCallback onProceedToCheckout;
+  final VoidCallback onBackFromCheckout;
+  final VoidCallback onOrderSuccess;
+  final bool showCheckout;
 
   const CartPage({
     Key? key,
@@ -168,10 +180,20 @@ class CartPage extends StatelessWidget {
     required this.onIncrement,
     required this.onDecrement,
     required this.onProceedToCheckout,
+    required this.onBackFromCheckout,
+    required this.onOrderSuccess,
+    this.showCheckout = false,
   }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+    if (showCheckout) {
+      return _buildCheckoutView(context);
+    }
+    return _buildCartView(context);
+  }
+
+  Widget _buildCartView(BuildContext context) {
     if (cart.isEmpty) return const Center(child: Text('No items in cart'));
 
     double total = 0.0;
@@ -266,82 +288,8 @@ class CartPage extends StatelessWidget {
       ),
     );
   }
-}
 
-class FavoritesPage extends StatelessWidget {
-  final List<Product> favorites;
-  final Set<String> cartItems;
-  final void Function(Product) onToggleFavorite;
-  final void Function(Product) onAddToCart;
-  final VoidCallback onAddItems;
-
-  const FavoritesPage({
-    Key? key,
-    required this.favorites,
-    this.cartItems = const {},
-    required this.onToggleFavorite,
-    required this.onAddToCart,
-    required this.onAddItems,
-  }) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    if (favorites.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('You have not added any item as you favorites.'),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: onAddItems,
-              child: const Text('+Add Items'),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return GridView.count(
-      crossAxisCount: 2,
-      childAspectRatio: 0.7,
-      children: favorites
-          .map(
-            (p) => ProductCard(
-              product: p,
-              isFavorite: true,
-              isInCart: cartItems.contains(p.name),
-              onFavoriteToggle: () => onToggleFavorite(p),
-              onAddToCart: () => onAddToCart(p),
-              onTap: () => showDialog(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: Text(p.name),
-                  content: Text(productDescriptions[p.name] ?? ''),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('Close'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          )
-          .toList(),
-    );
-  }
-}
-
-class CheckoutPage extends StatelessWidget {
-  final Map<String, int> cart;
-  final VoidCallback? onOrderSuccess;
-
-  const CheckoutPage({Key? key, required this.cart, this.onOrderSuccess})
-    : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildCheckoutView(BuildContext context) {
     if (cart.isEmpty) return const Center(child: Text('No items in cart'));
 
     double total = 0.0;
@@ -431,7 +379,7 @@ class CheckoutPage extends StatelessWidget {
                     TextButton(
                       onPressed: () {
                         Navigator.pop(ctx);
-                        if (onOrderSuccess != null) onOrderSuccess!();
+                        onOrderSuccess();
                       },
                       child: const Text('OK'),
                     ),
@@ -443,6 +391,71 @@ class CheckoutPage extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class FavoritesPage extends StatelessWidget {
+  final List<Product> favorites;
+  final Set<String> cartItems;
+  final void Function(Product) onToggleFavorite;
+  final void Function(Product) onAddToCart;
+  final VoidCallback onAddItems;
+
+  const FavoritesPage({
+    Key? key,
+    required this.favorites,
+    this.cartItems = const {},
+    required this.onToggleFavorite,
+    required this.onAddToCart,
+    required this.onAddItems,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    if (favorites.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('You have not added any item as your favorites.'),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: onAddItems,
+              child: const Text('+Add Items'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return GridView.count(
+      crossAxisCount: 2,
+      childAspectRatio: 0.7,
+      children: favorites
+          .map(
+            (p) => ProductCard(
+              product: p,
+              isFavorite: true,
+              isInCart: cartItems.contains(p.name),
+              onFavoriteToggle: () => onToggleFavorite(p),
+              onAddToCart: () => onAddToCart(p),
+              onTap: () => showDialog(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: Text(p.name),
+                  content: Text(productDescriptions[p.name] ?? ''),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Close'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          )
+          .toList(),
     );
   }
 }
